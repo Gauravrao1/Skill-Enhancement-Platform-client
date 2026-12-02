@@ -31,16 +31,12 @@ const CategoryPage = () => {
   }, [category, searchTerm]);
 
   useEffect(() => {
-    fetchSkills();
-  }, [fetchSkills]);
-
-  useEffect(() => {
     const debounceTimer = setTimeout(() => {
       fetchSkills();
-    }, 300);
+    }, searchTerm ? 300 : 0);
 
     return () => clearTimeout(debounceTimer);
-  }, [fetchSkills]);
+  }, [fetchSkills, searchTerm]);
 
   const handleSkillClick = (skillId) => {
     navigate(`/skill/${skillId}`);

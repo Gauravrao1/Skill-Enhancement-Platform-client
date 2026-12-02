@@ -16,26 +16,21 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
-.navbar-auth {
-  background: #1a202c;
-  box-shadow: none;
+.navbar-link:focus-visible,
+.navbar-logo:focus-visible,
+.navbar-user-button:focus-visible,
+.navbar-dropdown-item:focus-visible,
+.navbar-mobile-toggle:focus-visible {
+  outline: 3px solid #667eea;
+  outline-offset: 2px;
 }
 
-.navbar-auth .navbar-logo {
-  color: #e2e8f0;
-}
-
-.navbar-auth .navbar-link {
-  color: #cbd5e0;
-}
-
-.navbar-auth .navbar-link:hover {
-  color: #ffffff;
-  background: #2d3748;
-}
-
-.navbar-auth .navbar-mobile-toggle-bar {
-  background: #e2e8f0;
+.navbar-user-avatar img,
+.navbar-dropdown-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .navbar-container {

@@ -3,18 +3,35 @@ import axios from 'axios';
 import { API_URL } from '../config/api';
 
 const AuthContext = createContext();
+const REQUEST_TIMEOUT_MS = 15000;
+const BUILD_GOOGLE_CLIENT_ID = (process.env.REACT_APP_GOOGLE_CLIENT_ID || '').trim();
 
 const getApiErrorMessage = (error, fallback) => {
   const responseData = error.response?.data;
   if (error.response?.status === 503) {
-    return 'The API deployment is unavailable (HTTP 503). Check the backend deployment and try again.';
+    return (
+      responseData?.message ||
+      'The API deployment is unavailable (HTTP 503). Check the backend deployment and database connection.'
+    );
   }
 
-  return responseData?.message
-    || responseData?.error
-    || responseData?.errors?.[0]?.message
-    || (error.request && 'Cannot reach the API. Check the frontend API URL and backend deployment.')
-    || fallback;
+  if (error.code === 'ECONNABORTED') {
+    return 'The API request timed out. Check the backend deployment and try again.';
+  }
+
+  if (!error.response && error.request) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return 'You appear to be offline. Check your internet connection and try again.';
+    }
+    return 'Cannot reach the API. Check the frontend API URL and backend deployment.';
+  }
+
+  return (
+    responseData?.message ||
+    responseData?.error ||
+    responseData?.errors?.[0]?.message ||
+    fallback
+  );
 };
 
 export const useAuth = () => {
@@ -29,6 +46,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(localStorage.getItem('token'));
+  const [googleClientId, setGoogleClientId] = useState(BUILD_GOOGLE_CLIENT_ID);
 
   const logout = useCallback(() => {
     localStorage.removeItem('token');
@@ -39,7 +57,9 @@ export const AuthProvider = ({ children }) => {
 
   const fetchUser = useCallback(async () => {
     try {
-      const response = await axios.get(`${API_URL}/auth/me`);
+      const response = await axios.get(`${API_URL}/auth/me`, {
+        timeout: REQUEST_TIMEOUT_MS
+      });
       setUser(response.data.user);
     } catch (error) {
       console.error('Error fetching user:', error);
@@ -58,17 +78,43 @@ export const AuthProvider = ({ children }) => {
     }
   }, [token, fetchUser]);
 
+  useEffect(() => {
+    if (BUILD_GOOGLE_CLIENT_ID) return;
+
+    let isMounted = true;
+    axios
+      .get(`${API_URL}/auth/config`, { timeout: 8000 })
+      .then((response) => {
+        const remoteClientId = (response.data?.googleClientId || '').trim();
+        if (isMounted && remoteClientId) {
+          setGoogleClientId(remoteClientId);
+        }
+      })
+      .catch(() => {
+        // Non-blocking fallback when config endpoint is unreachable
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const applySession = (newToken, userData) => {
+    localStorage.setItem('token', newToken);
+    axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+    setToken(newToken);
+    setUser(userData);
+  };
+
   const login = async (email, password) => {
     try {
-      const response = await axios.post(`${API_URL}/auth/login`, {
-        email,
-        password
-      });
+      const response = await axios.post(
+        `${API_URL}/auth/login`,
+        { email, password },
+        { timeout: REQUEST_TIMEOUT_MS }
+      );
       const { token: newToken, user: userData } = response.data;
-      localStorage.setItem('token', newToken);
-      setToken(newToken);
-      setUser(userData);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+      applySession(newToken, userData);
       return { success: true };
     } catch (error) {
       return {
@@ -80,17 +126,13 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (name, email, password, category) => {
     try {
-      const response = await axios.post(`${API_URL}/auth/register`, {
-        name,
-        email,
-        password,
-        category
-      });
+      const response = await axios.post(
+        `${API_URL}/auth/register`,
+        { name, email, password, category },
+        { timeout: REQUEST_TIMEOUT_MS }
+      );
       const { token: newToken, user: userData } = response.data;
-      localStorage.setItem('token', newToken);
-      setToken(newToken);
-      setUser(userData);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+      applySession(newToken, userData);
       return { success: true };
     } catch (error) {
       return {
@@ -100,14 +142,19 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const googleLogin = async (credential) => {
+  const googleLogin = async (payload) => {
     try {
-      const response = await axios.post(`${API_URL}/auth/google`, { credential });
+      const body =
+        typeof payload === 'string'
+          ? { credential: payload }
+          : payload;
+      const response = await axios.post(
+        `${API_URL}/auth/google`,
+        body,
+        { timeout: REQUEST_TIMEOUT_MS }
+      );
       const { token: newToken, user: userData } = response.data;
-      localStorage.setItem('token', newToken);
-      setToken(newToken);
-      setUser(userData);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
+      applySession(newToken, userData);
       return { success: true };
     } catch (error) {
       return {
@@ -120,6 +167,7 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     loading,
+    googleClientId,
     login,
     register,
     googleLogin,

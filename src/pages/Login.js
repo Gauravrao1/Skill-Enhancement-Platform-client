@@ -1,19 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import './Auth.css';
-
-const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID;
 
 const Login = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: ''
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login, googleLogin, isAuthenticated } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -36,42 +35,34 @@ const Login = () => {
     setLoading(true);
 
     const result = await login(formData.email, formData.password);
-    
+
     if (result.success) {
       navigate('/dashboard');
     } else {
       setError(result.message || 'Login failed. Please try again.');
     }
-    
-    setLoading(false);
-  };
 
-  const handleGoogleSuccess = async ({ credential }) => {
-    if (!credential) {
-      setError('Google sign-in did not return an identity token. Please try again.');
-      return;
-    }
-
-    setError('');
-    setLoading(true);
-    const result = await googleLogin(credential);
-    if (result.success) {
-      navigate('/dashboard');
-    } else {
-      setError(result.message || 'Google login failed. Please try again.');
-    }
     setLoading(false);
   };
 
   return (
-    <div className="auth-container">
+    <main className="auth-container">
       <div className="auth-card">
-        <h1>Welcome Back!</h1>
+        <div className="auth-brand">
+          <span className="auth-brand-icon" aria-hidden="true">🎓</span>
+          <span>Skill Enhancement Platform</span>
+        </div>
+
+        <h1 id="login-heading">Welcome Back!</h1>
         <p>Login to continue your learning journey</p>
 
-        {error && <div className="error-message">{error}</div>}
+        {error && (
+          <div className="error-message" role="alert" aria-live="polite">
+            {error}
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} aria-labelledby="login-heading">
           <div className="form-group">
             <label htmlFor="email">Email</label>
             <input
@@ -81,6 +72,9 @@ const Login = () => {
               className="input"
               value={formData.email}
               onChange={handleChange}
+              autoComplete="username"
+              spellCheck={false}
+              enterKeyHint="next"
               required
               placeholder="Enter your email"
             />
@@ -88,16 +82,29 @@ const Login = () => {
 
           <div className="form-group">
             <label htmlFor="password">Password</label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              className="input"
-              value={formData.password}
-              onChange={handleChange}
-              required
-              placeholder="Enter your password"
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                id="password"
+                name="password"
+                className="input password-input"
+                value={formData.password}
+                onChange={handleChange}
+                autoComplete="current-password"
+                enterKeyHint="done"
+                required
+                placeholder="Enter your password"
+              />
+              <button
+                type="button"
+                className="password-toggle-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-pressed={showPassword}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
 
           <button
@@ -113,31 +120,18 @@ const Login = () => {
           <span>OR</span>
         </div>
 
-        {googleClientId ? (
-          <div className="google-login">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={() => setError('Google sign-in failed. Please try again.')}
-              text="continue_with"
-              theme="filled_blue"
-              shape="rectangular"
-              size="large"
-            />
-          </div>
-        ) : (
-          <div className="google-login-unavailable">
-            <button type="button" className="btn btn-secondary btn-block" disabled>
-              Continue with Google
-            </button>
-            <span>Set REACT_APP_GOOGLE_CLIENT_ID to enable Google sign-in.</span>
-          </div>
-        )}
+        <GoogleAuthButton
+          onAuthenticated={() => navigate('/dashboard')}
+          onError={setError}
+          onLoadingChange={setLoading}
+          text="continue_with"
+        />
 
         <p className="auth-footer">
           Don't have an account? <Link to="/register">Register here</Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 };
 

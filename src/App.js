@@ -1,7 +1,6 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { GoogleOAuthProvider } from '@react-oauth/google';
-import { AuthProvider } from './context/AuthContext';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import PrivateRoute from './components/PrivateRoute';
 import Navbar from './components/Navbar';
 import Login from './pages/Login';
@@ -13,28 +12,26 @@ import Bookmarks from './pages/Bookmarks';
 import AdminPanel from './pages/AdminPanel';
 import './App.css';
 
-const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+const AUTH_PATHS = ['/login', '/register'];
 
 function App() {
   return (
     <AuthProvider>
       <Router>
-        {googleClientId ? (
-          <GoogleOAuthProvider clientId={googleClientId}>
-            <AppRoutes />
-          </GoogleOAuthProvider>
-        ) : (
-          <AppRoutes />
-        )}
+        <AppRoutes />
       </Router>
     </AuthProvider>
   );
 }
 
 function AppRoutes() {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+  const showNavbar = isAuthenticated && !AUTH_PATHS.includes(location.pathname);
+
   return (
     <div className="App">
-      <Navbar />
+      {showNavbar && <Navbar />}
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -73,12 +70,13 @@ function AppRoutes() {
         <Route
           path="/admin"
           element={
-            <PrivateRoute>
+            <PrivateRoute adminOnly={true}>
               <AdminPanel />
             </PrivateRoute>
           }
         />
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </div>
   );

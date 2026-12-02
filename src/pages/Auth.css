@@ -1,5 +1,5 @@
 .auth-container {
-  min-height: calc(100vh - 70px);
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -16,6 +16,22 @@
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
 }
 
+.auth-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #4c51bf;
+  margin-bottom: 14px;
+}
+
+.auth-brand-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
 .auth-card h1 {
   text-align: center;
   color: #2c3e50;
@@ -25,8 +41,8 @@
 
 .auth-card > p {
   text-align: center;
-  color: #7f8c8d;
-  margin-bottom: 30px;
+  color: #5f6c72;
+  margin-bottom: 28px;
 }
 
 .form-group {
@@ -35,14 +51,73 @@
 
 .form-group label {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   color: #2c3e50;
-  font-weight: 500;
+  font-weight: 600;
+}
+
+.auth-card .input {
+  font-size: max(1rem, 1em);
+  min-height: 48px;
+  border-color: #cbd5e0;
+}
+
+.auth-card .input:focus-visible {
+  outline: 3px solid #667eea;
+  outline-offset: 2px;
+  border-color: #4c51bf;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input {
+  padding-right: 76px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 10px;
+  min-height: 36px;
+  color: #4c51bf;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-toggle-btn:hover {
+  background: #edf2f7;
+}
+
+.password-toggle-btn:focus-visible {
+  outline: 2px solid #4c51bf;
+  outline-offset: 1px;
+}
+
+.form-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: #5f6c72;
+  line-height: 1.4;
 }
 
 .btn-block {
   width: 100%;
+  min-height: 48px;
   margin-top: 10px;
+}
+
+.btn-block:focus-visible {
+  outline: 3px solid #4c51bf;
+  outline-offset: 2px;
 }
 
 .auth-divider {
@@ -56,7 +131,7 @@
   content: '';
   position: absolute;
   top: 50%;
-  width: 45%;
+  width: 43%;
   height: 1px;
   background: #ddd;
 }
@@ -70,19 +145,21 @@
 }
 
 .auth-divider span {
+  position: relative;
+  z-index: 1;
   background: white;
   padding: 0 16px;
-  color: #7f8c8d;
+  color: #5f6c72;
 }
 
 .google-login {
   display: flex;
   justify-content: center;
-  margin-top: 24px;
+  margin-top: 16px;
 }
 
 .google-login-unavailable {
-  margin-top: 24px;
+  margin-top: 16px;
   text-align: center;
 }
 
@@ -94,18 +171,19 @@
 .google-login-unavailable span {
   display: block;
   margin-top: 8px;
-  color: #7f8c8d;
-  font-size: 0.8rem;
+  color: #5f6c72;
+  font-size: 0.82rem;
+  line-height: 1.4;
 }
 
 .auth-footer {
   text-align: center;
   margin-top: 24px;
-  color: #7f8c8d;
+  color: #5f6c72;
 }
 
 .auth-footer a {
-  color: #3498db;
+  color: #2b6cb0;
   text-decoration: none;
   font-weight: 600;
 }

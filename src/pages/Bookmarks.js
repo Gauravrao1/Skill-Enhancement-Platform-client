@@ -37,6 +37,16 @@ const Bookmarks = () => {
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
+  const getDomainFromUrl = (url) => {
+    if (!url) return '';
+    try {
+      return new URL(url).hostname.replace(/^www\./i, '');
+    } catch {
+      const match = url.match(/^https?:\/\/([^/]+)/i);
+      return match ? match[1].replace(/^www\./i, '') : url;
+    }
+  };
+
   const getTypeBadgeClass = (type) => {
     const badgeMap = {
       youtube: 'badge-youtube',
@@ -111,7 +121,7 @@ const Bookmarks = () => {
 
                 {resource.url && (
                   <p className="resource-source">
-                    Source: {new URL(resource.url).hostname.replace(/^www\./i, '')}
+                    Source: {getDomainFromUrl(resource.url)}
                   </p>
                 )}
 

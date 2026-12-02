@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './Navbar.css';
 
+const AUTH_ROUTES = ['/login', '/register'];
+
 const Navbar = () => {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
@@ -10,6 +12,7 @@ const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
 
   // Handle scroll effect
   useEffect(() => {
@@ -27,7 +30,11 @@ const Navbar = () => {
     setShowUserMenu(false);
   }, [location.pathname]);
 
-  // Close menus on outside click
+  useEffect(() => {
+    setAvatarError(false);
+  }, [user?.avatar]);
+
+  // Close menus on outside click or Escape key
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (!event.target.closest('.navbar-user') && !event.target.closest('.navbar-menu')) {
@@ -35,11 +42,27 @@ const Navbar = () => {
       }
     };
 
-    if (showUserMenu) {
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        setShowUserMenu(false);
+        setIsMobileMenuOpen(false);
+      }
+    };
+
+    if (showUserMenu || isMobileMenuOpen) {
       document.addEventListener('click', handleClickOutside);
-      return () => document.removeEventListener('click', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
+      return () => {
+        document.removeEventListener('click', handleClickOutside);
+        document.removeEventListener('keydown', handleEscape);
+      };
     }
-  }, [showUserMenu]);
+  }, [showUserMenu, isMobileMenuOpen]);
+
+  // Never display navbar on login/register pages or while unauthenticated
+  if (!isAuthenticated || AUTH_ROUTES.includes(location.pathname)) {
+    return null;
+  }
 
   const handleLogout = () => {
     logout();
@@ -48,12 +71,12 @@ const Navbar = () => {
   };
 
   const toggleMobileMenu = () => {
-    setIsMobileMenuOpen(!isMobileMenuOpen);
+    setIsMobileMenuOpen((prev) => !prev);
   };
 
   const toggleUserMenu = (e) => {
     e.stopPropagation();
-    setShowUserMenu(!showUserMenu);
+    setShowUserMenu((prev) => !prev);
   };
 
   const isActiveLink = (path) => {
@@ -64,6 +87,7 @@ const Navbar = () => {
     if (!name) return 'U';
     return name
       .split(' ')
+      .filter(Boolean)
       .map(n => n[0])
       .join('')
       .toUpperCase()
@@ -79,150 +103,163 @@ const Navbar = () => {
     return badges[category] || { emoji: '👤', label: 'User' };
   };
 
+  const hasAvatar = Boolean(user?.avatar && !avatarError);
+
   return (
-    <nav className={`navbar ${isScrolled ? 'navbar-scrolled' : ''} ${
-      ['/login', '/register'].includes(location.pathname) ? 'navbar-auth' : ''
-    }`}>
-      <div className="navbar-container">
-        {/* Logo */}
-        <Link to={isAuthenticated ? "/dashboard" : "/"} className="navbar-logo">
-          <span className="navbar-logo-icon">🎓</span>
-          <span className="navbar-logo-text">Skill Enhancement</span>
-        </Link>
+    <header>
+      <nav className={`navbar ${isScrolled ? 'navbar-scrolled' : ''}`} aria-label="Primary navigation">
+        <div className="navbar-container">
+          {/* Logo */}
+          <Link to="/dashboard" className="navbar-logo">
+            <span className="navbar-logo-icon" aria-hidden="true">🎓</span>
+            <span className="navbar-logo-text">Skill Enhancement</span>
+          </Link>
 
-        {/* Desktop Menu */}
-        <div className={`navbar-menu ${isMobileMenuOpen ? 'navbar-menu-open' : ''}`}>
-          {isAuthenticated ? (
-            <>
-              <Link 
-                to="/dashboard" 
-                className={`navbar-link ${isActiveLink('/dashboard') ? 'navbar-link-active' : ''}`}
+          {/* Desktop & Mobile Menu */}
+          <div id="primary-nav-menu" className={`navbar-menu ${isMobileMenuOpen ? 'navbar-menu-open' : ''}`}>
+            <Link
+              to="/dashboard"
+              className={`navbar-link ${isActiveLink('/dashboard') ? 'navbar-link-active' : ''}`}
+              aria-current={isActiveLink('/dashboard') ? 'page' : undefined}
+            >
+              <span className="navbar-link-icon" aria-hidden="true">📊</span>
+              <span>Dashboard</span>
+            </Link>
+
+            <Link
+              to="/bookmarks"
+              className={`navbar-link ${isActiveLink('/bookmarks') ? 'navbar-link-active' : ''}`}
+              aria-current={isActiveLink('/bookmarks') ? 'page' : undefined}
+            >
+              <span className="navbar-link-icon" aria-hidden="true">🔖</span>
+              <span>Bookmarks</span>
+            </Link>
+
+            {user?.role === 'admin' && (
+              <Link
+                to="/admin"
+                className={`navbar-link navbar-link-admin ${isActiveLink('/admin') ? 'navbar-link-active' : ''}`}
+                aria-current={isActiveLink('/admin') ? 'page' : undefined}
               >
-                <span className="navbar-link-icon">📊</span>
-                <span>Dashboard</span>
+                <span className="navbar-link-icon" aria-hidden="true">⚙️</span>
+                <span>Admin Panel</span>
               </Link>
-              
-              <Link 
-                to="/bookmarks" 
-                className={`navbar-link ${isActiveLink('/bookmarks') ? 'navbar-link-active' : ''}`}
+            )}
+
+            {/* User Menu */}
+            <div className="navbar-user">
+              <button
+                type="button"
+                className="navbar-user-button"
+                onClick={toggleUserMenu}
+                aria-expanded={showUserMenu}
+                aria-controls="navbar-user-dropdown"
+                aria-label="User menu"
               >
-                <span className="navbar-link-icon">🔖</span>
-                <span>Bookmarks</span>
-              </Link>
-
-              {user?.role === 'admin' && (
-                <Link 
-                  to="/admin" 
-                  className={`navbar-link navbar-link-admin ${isActiveLink('/admin') ? 'navbar-link-active' : ''}`}
-                >
-                  <span className="navbar-link-icon">⚙️</span>
-                  <span>Admin Panel</span>
-                </Link>
-              )}
-
-              {/* User Menu */}
-              <div className="navbar-user">
-                <button 
-                  className="navbar-user-button"
-                  onClick={toggleUserMenu}
-                  aria-expanded={showUserMenu}
-                  aria-label="User menu"
-                >
-                  <div className="navbar-user-avatar">
-                    {getUserInitials(user?.name)}
-                  </div>
-                  <div className="navbar-user-info">
-                    <span className="navbar-username">{user?.name}</span>
-                    <span className="navbar-user-category">
-                      {getCategoryBadge(user?.category).emoji} {getCategoryBadge(user?.category).label}
-                    </span>
-                  </div>
-                  <span className={`navbar-user-arrow ${showUserMenu ? 'navbar-user-arrow-open' : ''}`}>
-                    ▼
+                <div className="navbar-user-avatar">
+                  {hasAvatar ? (
+                    <img
+                      src={user.avatar}
+                      alt={user?.name || 'User avatar'}
+                      onError={() => setAvatarError(true)}
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    getUserInitials(user?.name)
+                  )}
+                </div>
+                <div className="navbar-user-info">
+                  <span className="navbar-username">{user?.name}</span>
+                  <span className="navbar-user-category">
+                    {getCategoryBadge(user?.category).emoji} {getCategoryBadge(user?.category).label}
                   </span>
-                </button>
+                </div>
+                <span className={`navbar-user-arrow ${showUserMenu ? 'navbar-user-arrow-open' : ''}`} aria-hidden="true">
+                  ▼
+                </span>
+              </button>
 
-                {/* Dropdown Menu */}
-                {showUserMenu && (
-                  <div className="navbar-dropdown">
-                    <div className="navbar-dropdown-header">
-                      <div className="navbar-dropdown-avatar">
-                        {getUserInitials(user?.name)}
-                      </div>
-                      <div className="navbar-dropdown-info">
-                        <div className="navbar-dropdown-name">{user?.name}</div>
-                        <div className="navbar-dropdown-email">{user?.email}</div>
-                      </div>
+              {/* Dropdown Menu */}
+              {showUserMenu && (
+                <div id="navbar-user-dropdown" className="navbar-dropdown">
+                  <div className="navbar-dropdown-header">
+                    <div className="navbar-dropdown-avatar">
+                      {hasAvatar ? (
+                        <img
+                          src={user.avatar}
+                          alt={user?.name || 'User avatar'}
+                          onError={() => setAvatarError(true)}
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        getUserInitials(user?.name)
+                      )}
                     </div>
-                    
-                    <div className="navbar-dropdown-divider"></div>
-                    
-                    <Link to="/profile" className="navbar-dropdown-item">
-                      <span className="navbar-dropdown-icon">👤</span>
-                      <span>Profile</span>
-                    </Link>
-                    
-                    <Link to="/settings" className="navbar-dropdown-item">
-                      <span className="navbar-dropdown-icon">⚙️</span>
-                      <span>Settings</span>
-                    </Link>
-                    
-                    <div className="navbar-dropdown-divider"></div>
-                    
-                    <button 
-                      onClick={handleLogout} 
-                      className="navbar-dropdown-item navbar-dropdown-logout"
-                    >
-                      <span className="navbar-dropdown-icon">🚪</span>
-                      <span>Logout</span>
-                    </button>
+                    <div className="navbar-dropdown-info">
+                      <div className="navbar-dropdown-name">{user?.name}</div>
+                      <div className="navbar-dropdown-email">{user?.email}</div>
+                    </div>
                   </div>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <Link to="/" className={`navbar-link ${isActiveLink('/') ? 'navbar-link-active' : ''}`}>
-                <span>Home</span>
-              </Link>
-              
-              <Link to="/about" className={`navbar-link ${isActiveLink('/about') ? 'navbar-link-active' : ''}`}>
-                <span>About</span>
-              </Link>
-              
-              <Link to="/login" className="btn btn-outline btn-small">
-                Login
-              </Link>
-              
-              <Link to="/register" className="btn btn-primary btn-small">
-                Get Started
-              </Link>
-            </>
-          )}
+
+                  <div className="navbar-dropdown-divider"></div>
+
+                  <Link to="/dashboard" className="navbar-dropdown-item">
+                    <span className="navbar-dropdown-icon" aria-hidden="true">📊</span>
+                    <span>Dashboard</span>
+                  </Link>
+
+                  <Link to="/bookmarks" className="navbar-dropdown-item">
+                    <span className="navbar-dropdown-icon" aria-hidden="true">🔖</span>
+                    <span>My Bookmarks</span>
+                  </Link>
+
+                  {user?.role === 'admin' && (
+                    <Link to="/admin" className="navbar-dropdown-item">
+                      <span className="navbar-dropdown-icon" aria-hidden="true">⚙️</span>
+                      <span>Admin Panel</span>
+                    </Link>
+                  )}
+
+                  <div className="navbar-dropdown-divider"></div>
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="navbar-dropdown-item navbar-dropdown-logout"
+                  >
+                    <span className="navbar-dropdown-icon" aria-hidden="true">🚪</span>
+                    <span>Logout</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            className={`navbar-mobile-toggle ${isMobileMenuOpen ? 'navbar-mobile-toggle-open' : ''}`}
+            onClick={toggleMobileMenu}
+            aria-label="Toggle menu"
+            aria-controls="primary-nav-menu"
+            aria-expanded={isMobileMenuOpen}
+          >
+            <span className="navbar-mobile-toggle-bar"></span>
+            <span className="navbar-mobile-toggle-bar"></span>
+            <span className="navbar-mobile-toggle-bar"></span>
+          </button>
         </div>
 
-        {/* Mobile Menu Toggle */}
-        <button 
-          className={`navbar-mobile-toggle ${isMobileMenuOpen ? 'navbar-mobile-toggle-open' : ''}`}
-          onClick={toggleMobileMenu}
-          aria-label="Toggle menu"
-          aria-expanded={isMobileMenuOpen}
-        >
-          <span className="navbar-mobile-toggle-bar"></span>
-          <span className="navbar-mobile-toggle-bar"></span>
-          <span className="navbar-mobile-toggle-bar"></span>
-        </button>
-      </div>
-
-      {/* Mobile Menu Overlay */}
-      {isMobileMenuOpen && (
-        <div 
-          className="navbar-overlay" 
-          onClick={() => setIsMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-    </nav>
+        {/* Mobile Menu Overlay */}
+        {isMobileMenuOpen && (
+          <div
+            className="navbar-overlay"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+      </nav>
+    </header>
   );
 };
 

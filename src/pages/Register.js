@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 import './Auth.css';
 
 const Register = () => {
@@ -11,6 +12,8 @@ const Register = () => {
     confirmPassword: '',
     category: 'students'
   });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { register, isAuthenticated } = useAuth();
@@ -68,14 +71,23 @@ const Register = () => {
   };
 
   return (
-    <div className="auth-container">
+    <main className="auth-container">
       <div className="auth-card">
-        <h1>Create Account</h1>
+        <div className="auth-brand">
+          <span className="auth-brand-icon" aria-hidden="true">🎓</span>
+          <span>Skill Enhancement Platform</span>
+        </div>
+
+        <h1 id="register-heading">Create Account</h1>
         <p>Join us and start enhancing your skills</p>
 
-        {error && <div className="error-message">{error}</div>}
+        {error && (
+          <div className="error-message" role="alert" aria-live="polite">
+            {error}
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} aria-labelledby="register-heading">
           <div className="form-group">
             <label htmlFor="name">Full Name</label>
             <input
@@ -85,6 +97,8 @@ const Register = () => {
               className="input"
               value={formData.name}
               onChange={handleChange}
+              autoComplete="name"
+              enterKeyHint="next"
               required
               placeholder="Enter your full name"
             />
@@ -99,6 +113,9 @@ const Register = () => {
               className="input"
               value={formData.email}
               onChange={handleChange}
+              autoComplete="username"
+              spellCheck={false}
+              enterKeyHint="next"
               required
               placeholder="Enter your email"
             />
@@ -122,30 +139,62 @@ const Register = () => {
 
           <div className="form-group">
             <label htmlFor="password">Password</label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              className="input"
-              value={formData.password}
-              onChange={handleChange}
-              required
-              placeholder="Use 8+ characters with uppercase, lowercase, and a number"
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                id="password"
+                name="password"
+                className="input password-input"
+                value={formData.password}
+                onChange={handleChange}
+                autoComplete="new-password"
+                minLength={8}
+                aria-describedby="password-constraints"
+                enterKeyHint="next"
+                required
+                placeholder="Enter a strong password"
+              />
+              <button
+                type="button"
+                className="password-toggle-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-pressed={showPassword}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+            <span id="password-constraints" className="form-hint">
+              Use 8+ characters with an uppercase letter, a lowercase letter, and a number.
+            </span>
           </div>
 
           <div className="form-group">
             <label htmlFor="confirmPassword">Confirm Password</label>
-            <input
-              type="password"
-              id="confirmPassword"
-              name="confirmPassword"
-              className="input"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              required
-              placeholder="Confirm your password"
-            />
+            <div className="password-input-wrapper">
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
+                id="confirmPassword"
+                name="confirmPassword"
+                className="input password-input"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                autoComplete="new-password"
+                minLength={8}
+                enterKeyHint="done"
+                required
+                placeholder="Confirm your password"
+              />
+              <button
+                type="button"
+                className="password-toggle-btn"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                aria-pressed={showConfirmPassword}
+                aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+              >
+                {showConfirmPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
 
           <button
@@ -157,11 +206,23 @@ const Register = () => {
           </button>
         </form>
 
+        <div className="auth-divider">
+          <span>OR</span>
+        </div>
+
+        <GoogleAuthButton
+          onAuthenticated={() => navigate('/dashboard')}
+          onError={setError}
+          onLoadingChange={setLoading}
+          category={formData.category}
+          text="signup_with"
+        />
+
         <p className="auth-footer">
           Already have an account? <Link to="/login">Login here</Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 };
 
