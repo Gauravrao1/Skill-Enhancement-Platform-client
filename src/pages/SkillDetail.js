@@ -3,9 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { FaBookmark, FaExternalLinkAlt } from 'react-icons/fa';
+import { API_URL } from '../config/api';
 import './SkillDetail.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'https://skill-enhancement-platform-server.vercel.app/api';
 
 const SkillDetail = () => {
   const { id } = useParams();

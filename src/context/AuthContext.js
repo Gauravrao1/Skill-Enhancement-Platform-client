@@ -1,10 +1,15 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { API_URL } from '../config/api';
 
 const AuthContext = createContext();
 
 const getApiErrorMessage = (error, fallback) => {
   const responseData = error.response?.data;
+  if (error.response?.status === 503) {
+    return 'The API deployment is unavailable (HTTP 503). Check the backend deployment and try again.';
+  }
+
   return responseData?.message
     || responseData?.error
     || responseData?.errors?.[0]?.message
@@ -25,8 +30,6 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(localStorage.getItem('token'));
 
-  const API_URL = process.env.REACT_APP_API_URL || 'https://skill-enhancement-platform-server.vercel.app/api';
-
   const logout = useCallback(() => {
     localStorage.removeItem('token');
     setToken(null);
@@ -44,7 +47,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  }, [API_URL, logout]);
+  }, [logout]);
 
   useEffect(() => {
     if (token) {
@@ -97,14 +100,9 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const googleLogin = async (googleData) => {
+  const googleLogin = async (credential) => {
     try {
-      const response = await axios.post(`${API_URL}/auth/google`, {
-        name: googleData.name,
-        email: googleData.email,
-        googleId: googleData.googleId,
-        category: 'students'
-      });
+      const response = await axios.post(`${API_URL}/auth/google`, { credential });
       const { token: newToken, user: userData } = response.data;
       localStorage.setItem('token', newToken);
       setToken(newToken);
@@ -114,7 +112,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return {
         success: false,
-        message: error.response?.data?.message || 'Google login failed'
+        message: getApiErrorMessage(error, 'Google login failed')
       };
     }
   };

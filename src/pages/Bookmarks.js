@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FaBookmark, FaExternalLinkAlt, FaTrash } from 'react-icons/fa';
+import { API_URL } from '../config/api';
 import './Bookmarks.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'https://skill-enhancement-platform-server.vercel.app/api';
 
 const Bookmarks = () => {
   const [bookmarks, setBookmarks] = useState([]);

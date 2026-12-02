@@ -80,7 +80,9 @@ const Navbar = () => {
   };
 
   return (
-    <nav className={`navbar ${isScrolled ? 'navbar-scrolled' : ''}`}>
+    <nav className={`navbar ${isScrolled ? 'navbar-scrolled' : ''} ${
+      ['/login', '/register'].includes(location.pathname) ? 'navbar-auth' : ''
+    }`}>
       <div className="navbar-container">
         {/* Logo */}
         <Link to={isAuthenticated ? "/dashboard" : "/"} className="navbar-logo">

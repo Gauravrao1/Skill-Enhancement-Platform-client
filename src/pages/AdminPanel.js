@@ -2,9 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import PrivateRoute from '../components/PrivateRoute';
 import axios from 'axios';
+import { API_URL } from '../config/api';
 import './AdminPanel.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'https://skill-enhancement-platform-server.vercel.app/api';
 
 const AdminPanel = () => {
   const { isAdmin } = useAuth();

@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../context/AuthContext';
 import './Auth.css';
+
+const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID;
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -10,7 +13,7 @@ const Login = () => {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login, isAuthenticated } = useAuth();
+  const { login, googleLogin, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -43,10 +46,21 @@ const Login = () => {
     setLoading(false);
   };
 
-  const handleGoogleLogin = () => {
-    // Note: For full Google OAuth, you'd need to integrate Google OAuth SDK
-    // This is a placeholder - implement actual Google OAuth flow
-    alert('Google OAuth integration required. Please use email/password for now.');
+  const handleGoogleSuccess = async ({ credential }) => {
+    if (!credential) {
+      setError('Google sign-in did not return an identity token. Please try again.');
+      return;
+    }
+
+    setError('');
+    setLoading(true);
+    const result = await googleLogin(credential);
+    if (result.success) {
+      navigate('/dashboard');
+    } else {
+      setError(result.message || 'Google login failed. Please try again.');
+    }
+    setLoading(false);
   };
 
   return (
@@ -99,12 +113,25 @@ const Login = () => {
           <span>OR</span>
         </div>
 
-        <button
-          onClick={handleGoogleLogin}
-          className="btn btn-secondary btn-block"
-        >
-          Continue with Google
-        </button>
+        {googleClientId ? (
+          <div className="google-login">
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => setError('Google sign-in failed. Please try again.')}
+              text="continue_with"
+              theme="filled_blue"
+              shape="rectangular"
+              size="large"
+            />
+          </div>
+        ) : (
+          <div className="google-login-unavailable">
+            <button type="button" className="btn btn-secondary btn-block" disabled>
+              Continue with Google
+            </button>
+            <span>Set REACT_APP_GOOGLE_CLIENT_ID to enable Google sign-in.</span>
+          </div>
+        )}
 
         <p className="auth-footer">
           Don't have an account? <Link to="/register">Register here</Link>

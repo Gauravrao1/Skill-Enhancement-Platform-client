@@ -1,5 +1,5 @@
 .auth-container {
-  min-height: calc(100vh - 80px);
+  min-height: calc(100vh - 70px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -11,7 +11,7 @@
   background: white;
   border-radius: 16px;
   padding: 40px;
-  max-width: 450px;
+  max-width: 510px;
   width: 100%;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
 }
@@ -73,6 +73,29 @@
   background: white;
   padding: 0 16px;
   color: #7f8c8d;
+}
+
+.google-login {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.google-login-unavailable {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.google-login-unavailable button {
+  margin-top: 0;
+  cursor: not-allowed;
+}
+
+.google-login-unavailable span {
+  display: block;
+  margin-top: 8px;
+  color: #7f8c8d;
+  font-size: 0.8rem;
 }
 
 .auth-footer {

@@ -16,6 +16,28 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
+.navbar-auth {
+  background: #1a202c;
+  box-shadow: none;
+}
+
+.navbar-auth .navbar-logo {
+  color: #e2e8f0;
+}
+
+.navbar-auth .navbar-link {
+  color: #cbd5e0;
+}
+
+.navbar-auth .navbar-link:hover {
+  color: #ffffff;
+  background: #2d3748;
+}
+
+.navbar-auth .navbar-mobile-toggle-bar {
+  background: #e2e8f0;
+}
+
 .navbar-container {
   max-width: 1400px;
   margin: 0 auto;
